@@ -1,0 +1,130 @@
+{
+    "project": "PCOS Screening System",
+    "module": "Model B",
+    "version": "1.0",
+    "features": {
+        "FSH(mIU/mL)": {
+            "display_name": "Follicle Stimulating Hormone",
+            "unit": "mIU/mL",
+            "type": "float"
+        },
+        "LH(mIU/mL)": {
+            "display_name": "Luteinizing Hormone",
+            "unit": "mIU/mL",
+            "type": "float"
+        },
+        "AMH(ng/mL)": {
+            "display_name": "Anti-Mullerian Hormone",
+            "unit": "ng/mL",
+            "type": "float"
+        },
+        "TSH (mIU/L)": {
+            "display_name": "Thyroid Stimulating Hormone",
+            "unit": "mIU/L",
+            "type": "float"
+        },
+        "PRL(ng/mL)": {
+            "display_name": "Prolactin",
+            "unit": "ng/mL",
+            "type": "float"
+        },
+        "Vit D3 (ng/mL)": {
+            "display_name": "Vitamin D3",
+            "unit": "ng/mL",
+            "type": "float"
+        },
+        "PRG(ng/mL)": {
+            "display_name": "Progesterone",
+            "unit": "ng/mL",
+            "type": "float"
+        },
+        "Follicle No. (L)": {
+            "display_name": "Left Ovary Follicle Count",
+            "unit": "count",
+            "type": "int"
+        },
+        "Follicle No. (R)": {
+            "display_name": "Right Ovary Follicle Count",
+            "unit": "count",
+            "type": "int"
+        },
+        "Avg. F size (L) (mm)": {
+            "display_name": "Left Average Follicle Size",
+            "unit": "mm",
+            "type": "float"
+        },
+        "Avg. F size (R) (mm)": {
+            "display_name": "Right Average Follicle Size",
+            "unit": "mm",
+            "type": "float"
+        },
+        "Endometrium (mm)": {
+            "display_name": "Endometrium Thickness",
+            "unit": "mm",
+            "type": "float"
+        }
+    },
+    "models": {
+        "b1_logistic_regression": {
+            "name": "Blood Tests Only",
+            "features": [
+                "FSH(mIU/mL)",
+                "LH(mIU/mL)",
+                "AMH(ng/mL)",
+                "TSH (mIU/L)",
+                "PRL(ng/mL)",
+                "Vit D3 (ng/mL)",
+                "PRG(ng/mL)"
+            ],
+            "role": "Experimental",
+            "algorithm": "Logistic Regression",
+            "shap_available": false
+        },
+        "b2_random_forest": {
+            "name": "Blood Tests + Ultrasound",
+            "features": [
+                "FSH(mIU/mL)",
+                "LH(mIU/mL)",
+                "AMH(ng/mL)",
+                "TSH (mIU/L)",
+                "PRL(ng/mL)",
+                "Vit D3 (ng/mL)",
+                "PRG(ng/mL)",
+                "Follicle No. (L)",
+                "Follicle No. (R)",
+                "Avg. F size (L) (mm)",
+                "Avg. F size (R) (mm)",
+                "Endometrium (mm)"
+            ],
+            "role": "Primary",
+            "algorithm": "Random Forest",
+            "shap_available": true
+        },
+        "b2_logistic_high_recall": {
+            "name": "Blood Tests + Ultrasound",
+            "features": [
+                "FSH(mIU/mL)",
+                "LH(mIU/mL)",
+                "AMH(ng/mL)",
+                "TSH (mIU/L)",
+                "PRL(ng/mL)",
+                "Vit D3 (ng/mL)",
+                "PRG(ng/mL)",
+                "Follicle No. (L)",
+                "Follicle No. (R)",
+                "Avg. F size (L) (mm)",
+                "Avg. F size (R) (mm)",
+                "Endometrium (mm)"
+            ],
+            "role": "High Recall",
+            "algorithm": "Logistic Regression",
+            "shap_available": false
+        }
+    },
+    "preprocessing": {
+        "missing_values": "Median Imputation",
+        "scaling": "RobustScaler for Logistic Regression",
+        "random_forest_scaling": false
+    },
+    "disclaimer": "Research prototype only. Not intended for clinical diagnosis."
+}

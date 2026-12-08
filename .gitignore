@@ -1,0 +1,36 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Frontend
+node_modules/
+dist/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Vector database
+vector_db/
+
+# Model files
+*.pth
+*.pt
+*.h5
+*.keras
+*.pkl
+*.joblib
+
+# Datasets
+datasets/
+data/
+uploads/
+*.csv
+*.xlsx
+
+# Temporary files
+*.log
+.ipynb_checkpoints/

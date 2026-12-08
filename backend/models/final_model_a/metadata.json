@@ -1,0 +1,145 @@
+{
+    "module": "Model A",
+    "purpose": "Symptom-based preliminary PCOS screening",
+    "features": {
+        "Age (yrs)": {
+            "display_name": "Age",
+            "unit": "years",
+            "type": "integer",
+            "training_min": 20,
+            "training_max": 48
+        },
+        "BMI": {
+            "display_name": "Body Mass Index",
+            "unit": "kg/m²",
+            "type": "float",
+            "training_min": 12.4,
+            "training_max": 38.9
+        },
+        "Cycle(R/I)": {
+            "display_name": "Menstrual Cycle Type",
+            "unit": "",
+            "type": "categorical",
+            "allowed_values": [
+                2,
+                4
+            ],
+            "encoding_verified": false
+        },
+        "Cycle length(days)": {
+            "display_name": "Cycle Length",
+            "unit": "days",
+            "type": "integer",
+            "training_min": 0,
+            "training_max": 12,
+            "definition_verified": false
+        },
+        "Weight gain(Y/N)": {
+            "display_name": "Weight Gain",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "hair growth(Y/N)": {
+            "display_name": "Excessive Hair Growth",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "Skin darkening (Y/N)": {
+            "display_name": "Skin Darkening",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "Hair loss(Y/N)": {
+            "display_name": "Hair Loss",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "Pimples(Y/N)": {
+            "display_name": "Acne or Pimples",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "Fast food (Y/N)": {
+            "display_name": "Fast Food Consumption",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        },
+        "Reg.Exercise(Y/N)": {
+            "display_name": "Regular Exercise",
+            "unit": "",
+            "type": "binary",
+            "allowed_values": [
+                0,
+                1
+            ]
+        }
+    },
+    "models": {
+        "a_svm": {
+            "name": "Model A - SVM",
+            "algorithm": "Support Vector Machine",
+            "role": "Primary balanced screening",
+            "features": [
+                "Age (yrs)",
+                "BMI",
+                "Cycle(R/I)",
+                "Cycle length(days)",
+                "Weight gain(Y/N)",
+                "hair growth(Y/N)",
+                "Skin darkening (Y/N)",
+                "Hair loss(Y/N)",
+                "Pimples(Y/N)",
+                "Fast food (Y/N)",
+                "Reg.Exercise(Y/N)"
+            ],
+            "threshold": 0.4894823744690663,
+            "shap_available": true
+        },
+        "a_logistic_high_recall": {
+            "name": "Model A - Logistic Regression High Recall",
+            "algorithm": "Logistic Regression",
+            "role": "High-recall screening",
+            "features": [
+                "Age (yrs)",
+                "BMI",
+                "Cycle(R/I)",
+                "Cycle length(days)",
+                "Weight gain(Y/N)",
+                "hair growth(Y/N)",
+                "Skin darkening (Y/N)",
+                "Hair loss(Y/N)",
+                "Pimples(Y/N)",
+                "Fast food (Y/N)",
+                "Reg.Exercise(Y/N)"
+            ],
+            "threshold": 0.1267428184350786,
+            "shap_available": false
+        }
+    },
+    "sklearn_version": "1.8.0",
+    "disclaimer": "This model is an experimental screening tool, not a medical diagnosis. Model scores are not validated clinical risk probabilities. Consult a qualified healthcare professional."
+}

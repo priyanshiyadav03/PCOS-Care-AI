@@ -1,0 +1,23 @@
+Title: International Evidence-Based PCOS Guidelines 2023
+Source: International PCOS Guideline 2023
+URL: https://pmc.ncbi.nlm.nih.gov/articles/PMC10477934/
+
+Content:
+
+Adult PCOS diagnosis requires two of three features:
+androgen excess, ovulatory dysfunction, and polycystic
+ovarian morphology. Other causes must be excluded.
+
+In adults, AMH may be used as an alternative to
+ultrasound for defining polycystic ovarian morphology.
+AMH alone cannot establish a PCOS diagnosis.
+
+Adolescent diagnosis requires both androgen excess
+and ovulatory dysfunction, accounting for the time
+since the first menstrual period.
+
+Ultrasound and AMH are not recommended for adolescent
+PCOS diagnosis.
+
+Ultrasound is unnecessary for diagnosis when irregular
+menstrual cycles and hyperandrogenism are both present.
