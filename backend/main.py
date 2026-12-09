@@ -4,6 +4,7 @@ from routes.summary import router as summary_router
 from routes.model_a import router as model_a_router
 from routes.model_b import router as model_b_router
 from routes.chatbot import router as chatbot_router
+from routes.model_c import router as model_c_router
 
 
 # Initialize FastAPI application
@@ -36,6 +37,7 @@ app.include_router(model_a_router)
 app.include_router(model_b_router)
 app.include_router(chatbot_router)
 app.include_router(summary_router)
+app.include_router(model_c_router)
 # Home endpoint
 @app.get("/")
 def home():

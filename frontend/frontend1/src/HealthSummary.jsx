@@ -9,7 +9,7 @@ function formatPayload(results) {
 
   const payload = {};
 
-  for (const key of ["a", "b", "c"]) {
+  for (const key of ["a", "b"]) {
 
     const item = results[key];
 
@@ -155,13 +155,18 @@ export default function HealthSummary({ results }) {
 
   const requestRef = useRef(null);
 
-  const hasAssessment = ["a", "b", "c"].some(
+  const hasAssessment = ["a", "b"].some(
 
     key => [0, 1].includes(
       results[key]?.prediction?.prediction
     )
 
   );
+  const ultrasound = results.c?.prediction;
+
+  const hasUltrasound = [0, 1].includes(
+  ultrasound?.prediction
+);
 
 
   useEffect(() => {
@@ -308,14 +313,105 @@ export default function HealthSummary({ results }) {
         practical ways to support your health.
 
       </p>
+      {hasUltrasound && (
+
+  <div
+    className="panel"
+    style={{ marginTop: "24px" }}
+  >
+
+    <span className="eyebrow">
+      EXPERIMENTAL IMAGE ASSESSMENT
+    </span>
+
+    <h3>Ultrasound Findings</h3>
+
+    <p>
+      {ultrasound.prediction === 1
+        ? "The experimental image model returned a Visible classification."
+        : "The experimental image model returned a Not-visible classification."}
+    </p>
+
+    <div className="grid two">
+
+      <div>
+
+        <h3>Original Ultrasound</h3>
+
+        <div className="preview">
+
+          {ultrasound.original_image ? (
+
+            <img
+              src={ultrasound.original_image}
+              alt="Original ultrasound"
+            />
+
+          ) : (
+            "Image unavailable"
+          )}
+
+        </div>
+
+      </div>
+
+      <div>
+
+        <h3>Highlighted Regions</h3>
+
+        <div className="preview">
+
+          {ultrasound.gradcam_available &&
+           ultrasound.gradcam_image ? (
+
+            <img
+              src={ultrasound.gradcam_image}
+              alt="Highlighted ultrasound regions"
+            />
+
+          ) : (
+            "Heatmap currently unavailable"
+          )}
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <p>
+      {ultrasound.gradcam_explanation}
+    </p>
+
+    <h3>Recommended Next Steps</h3>
+
+    <p>
+
+      Discuss your ultrasound findings with a
+      qualified healthcare professional.
+      Ultrasound images should be interpreted
+      alongside symptoms and clinical findings.
+    </p>
+
+    <div className="notice">
+
+      This experimental image assessment is not
+      included in the overall PCOS screening
+      conclusion. It cannot reliably confirm
+      or rule out PCOS.
+
+    </div>
+
+  </div>
+
+)}
 
       {!hasAssessment && (
 
         <div className="notice">
 
-          Complete at least one assessment to
-
-          generate your health summary.
+          Complete a symptoms or clinical assessment
+          to generate your personalized health summary.
 
         </div>
 

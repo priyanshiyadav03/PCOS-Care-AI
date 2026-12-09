@@ -1,214 +1,202 @@
+import base64
+import io
+import tempfile
+import warnings
 from pathlib import Path
-from functools import lru_cache
-from io import BytesIO
+from threading import Lock
 
-import torch
-import torch.nn as nn
-from torchvision import transforms
-from PIL import Image, UnidentifiedImageError
+import numpy as np
+from PIL import Image
+
+from services.pcosGradcam import explain_image
 
 
-# 1. Model configuration
+# Model path
+BASE_DIR = Path(__file__).resolve().parents[1]
 
-MODEL_DIR = (
-    Path(__file__).resolve().parents[1]
+MODEL_PATH = (
+    BASE_DIR
     / "models"
     / "final_model_c"
+    / "pcos_altrasound_model.pth"
 )
 
-MODEL_PATH = MODEL_DIR / "pcos_altrasound_model.pth"
+MAX_IMAGE_SIZE = 10 * 1024 * 1024
+MAX_PIXELS = 20_000_000
 
-DEVICE = torch.device("cpu")
-
-THRESHOLD = 0.5
-
-CLASS_LABELS = {
-    0: "Not-visible",
-    1: "Visible"
-}
+MODEL_LOCK = Lock()
 
 
-# 2. CNN Architecture
+# Convert image into frontend-compatible Base64
+def encode_image(image):
 
-class PCOSUltrasoundModel(nn.Module):
+    buffer = io.BytesIO()
 
-    def __init__(self):
+    image.save(buffer, format="PNG")
 
-        super().__init__()
+    encoded = base64.b64encode(
+        buffer.getvalue()
+    ).decode("utf-8")
 
-        self.features = nn.Sequential(
-
-            nn.Conv2d(
-                3, 32,
-                kernel_size=3,
-                padding="same"
-            ),
-
-            nn.ReLU(),
-
-            nn.BatchNorm2d(32),
-
-            nn.MaxPool2d(
-                kernel_size=2,
-                stride=2
-            ),
-
-            nn.Conv2d(
-                32, 64,
-                kernel_size=3,
-                padding="same"
-            ),
-
-            nn.ReLU(),
-
-            nn.BatchNorm2d(64),
-
-            nn.MaxPool2d(
-                kernel_size=2,
-                stride=2
-            )
-        )
-
-        self.classifier = nn.Sequential(
-
-            nn.Flatten(),
-
-            nn.Linear(64 * 56 * 56, 128),
-
-            nn.ReLU(),
-
-            nn.Dropout(p=0.4),
-
-            nn.Linear(128, 64),
-
-            nn.ReLU(),
-
-            nn.Dropout(p=0.4),
-
-            nn.Linear(64, 1)
-        )
-
-    def forward(self, x):
-
-        x = self.features(x)
-
-        x = self.classifier(x)
-
-        return x
+    return f"data:image/png;base64,{encoded}"
 
 
-# 3. Load trained model
-
-@lru_cache(maxsize=1)
-def load_model():
+# Main prediction function
+def predict_ultrasound(image_bytes: bytes):
 
     if not MODEL_PATH.is_file():
-
         raise FileNotFoundError(
-            f"Model weights not found: {MODEL_PATH}"
+            "Ultrasound model weights not found."
         )
 
-    model = PCOSUltrasoundModel()
+    if not image_bytes:
+        raise ValueError("Please upload an image.")
 
-    state_dict = torch.load(
-        MODEL_PATH,
-        map_location=DEVICE,
-        weights_only=True
-    )
-
-    model.load_state_dict(
-        state_dict,
-        strict=True
-    )
-
-    model.to(DEVICE)
-
-    model.eval()
-
-    return model
-
-
-# 4. Image preprocessing
-
-TRANSFORM = transforms.Compose([
-
-    transforms.Resize((224, 224)),
-
-    transforms.ToTensor()
-])
-
-
-def preprocess_image(image_bytes):
-
-    try:
-
-        image = Image.open(
-            BytesIO(image_bytes)
-        ).convert("RGB")
-
-    except (UnidentifiedImageError, OSError):
-
+    if len(image_bytes) > MAX_IMAGE_SIZE:
         raise ValueError(
-            "Invalid or corrupted image file."
+            "Image size must be below 10 MB."
         )
 
-    image_tensor = TRANSFORM(
-        image
-    ).unsqueeze(0).to(DEVICE)
+    # Validate uploaded image
+    try:
+        with warnings.catch_warnings():
 
-    return image, image_tensor
+            warnings.simplefilter(
+                "error",
+                Image.DecompressionBombWarning
+            )
 
+            with Image.open(
+                io.BytesIO(image_bytes)
+            ) as uploaded:
 
-# 5. Prediction service
+                if uploaded.format not in {
+                    "JPEG", "PNG"
+                }:
+                    raise ValueError(
+                        "Only JPG and PNG images are supported."
+                    )
 
-def predict_ultrasound(image_bytes):
+                if uploaded.width * uploaded.height > MAX_PIXELS:
+                    raise ValueError(
+                        "Image resolution is too large."
+                    )
 
-    model = load_model()
+                image = uploaded.convert("RGB")
 
-    image, image_tensor = preprocess_image(
-        image_bytes
+    except Exception as error:
+        raise ValueError(
+            "Invalid or unsupported image."
+        ) from error
+
+    original_size = list(image.size)
+
+    # Temporary image for existing Grad-CAM module
+    with tempfile.TemporaryDirectory() as temp_dir:
+
+        image_path = Path(temp_dir) / "ultrasound.png"
+
+        image.save(image_path, format="PNG")
+
+        # Generate prediction and explanation
+        with MODEL_LOCK:
+
+            visualization, grayscale_cam, prediction = (
+                explain_image(
+                    image_path=image_path,
+                    checkpoint_path=MODEL_PATH,
+                    device="cpu",
+                    image_weight=0.5
+                )
+            )
+
+    # Prediction information
+    category = prediction["category"]
+
+    visible_score = float(
+        prediction["probabilities"]["Visible"]
     )
 
-    with torch.no_grad():
-
-        logits = model(image_tensor)
-
-        probability = torch.sigmoid(
-            logits
-        ).item()
-
-    prediction = int(
-        probability > THRESHOLD
+    not_visible_score = float(
+        prediction["probabilities"]["Not-visible"]
     )
 
+    if not np.isfinite(
+        [visible_score, not_visible_score]
+    ).all():
+        raise RuntimeError("Invalid model output.")
+
+    predicted_class = int(category == "Visible")
+
+    # Prepare images
+    original_image = image.resize((224, 224))
+
+    gradcam_image = Image.fromarray(
+        visualization.astype(np.uint8)
+    )
+
+    grayscale_cam = np.asarray(grayscale_cam)
+
+    cam_available = bool(
+        np.isfinite(grayscale_cam).all()
+        and grayscale_cam.max() > 1e-6
+        and np.ptp(grayscale_cam) > 1e-6
+    )
+
+    # Prepare response
     return {
 
         "model": "c_custom_cnn",
 
-        "model_name": "Model C - Ultrasound CNN",
+        "model_name": "Ultrasound CNN",
 
-        "prediction": prediction,
+        "prediction": predicted_class,
 
-        "prediction_label": (
-            "Polycystic Ovary Visible Pattern"
-            if prediction == 1
-            else "Polycystic Ovary Not-visible Pattern"
-        ),
+        "prediction_label": category,
 
-        "class_label": CLASS_LABELS[prediction],
-
-        "model_score": probability,
+        "model_score": visible_score,
 
         "model_score_percentage": round(
-            probability * 100, 2
+            visible_score * 100, 2
         ),
 
-        "threshold": THRESHOLD,
+        "threshold": 0.5,
 
-        "image_size": [224, 224],
+        "probabilities": {
+            "Visible": visible_score,
+            "Not-visible": not_visible_score
+        },
+
+        "image_size": original_size,
+
+        "original_image": encode_image(
+            original_image
+        ),
+
+        "gradcam_image": (
+            encode_image(gradcam_image)
+            if cam_available else None
+        ),
+
+        "gradcam_available": cam_available,
+
+        "gradcam_target": category,
+
+        "gradcam_explanation": (
+            "Highlighted areas show regions that "
+            "influenced the model's prediction. "
+            "They do not identify confirmed cysts."
+            if cam_available else
+            "The model did not produce an informative "
+            "heatmap for this image."
+        ),
+
+        "validation_status": "experimental",
 
         "disclaimer": (
-            "Experimental ultrasound classification. "
-            "Not a medical diagnosis."
+            "This is an experimental AI screening "
+            "result, not a medical diagnosis. "
+            "Model accuracy has not been clinically "
+            "validated."
         )
     }

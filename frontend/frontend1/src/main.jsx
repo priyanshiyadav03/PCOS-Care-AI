@@ -34,7 +34,7 @@ const links = [
     ['/chatbot', 'AI Assistant'],
     ['/about', 'About']
 ];
-const modules = [['A', 'Symptom assessment', 'Explore symptoms and everyday habits.', '/symptoms'], ['B', 'Clinical assessment', 'Review measurements from a medical report.', '/clinical'], ['C', 'Ultrasound analysis', 'Preview an ultrasound image. Automated assessment is coming later.', '/ultrasound']];
+const modules = [['A', 'Symptom assessment', 'Explore symptoms and everyday habits.', '/symptoms'], ['B', 'Clinical assessment', 'Review measurements from a medical report.', '/clinical'], ['C', 'Ultrasound analysis', 'Upload an ultrasound image and explore experimental screening findings.', '/ultrasound']];
 function Notice() {
     return <aside className="notice">Research prototype • Not a medical diagnosis. Use demonstration data only. A negative result does not rule out PCOS.</aside>;
 }
@@ -47,7 +47,7 @@ function Home() {
         <div className="art"><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1000&q=85" alt="Illustrative portrait of a female healthcare professional"/>
         <div className="art-caption"><span>✦</span><div><b>Health, with clarity.</b><small>Women's wellness · Research prototype</small></div></div></div></section>
         <span className="eyebrow">YOUR HEALTH ASSESSMENTS</span><h2>Choose your assessment</h2><div className="grid">{modules.map(([id, title, desc, url]) => <Link className="tile" to={url} key={id}><div className={'module-picture picture-' + id} aria-hidden="true"/>
-        <span className="letter">{id}</span><h3>{title}</h3><p>{desc}</p><strong>{id === 'C' ? 'Preview assessment' : 'Start screening'} →</strong></Link>)}</div><section className="wellness"><div className="wellness-photo" role="img" aria-label="Women's healthcare consultation"/><div><span className="eyebrow">KNOW YOUR HEALTH</span><h2>Every woman's health journey is different.</h2><p>Learn how symptoms and medical tests can help you discuss your health with a doctor.</p><Link className="button secondary" to="/about">Learn about PCOS →</Link></div></section>
+        <span className="letter">{id}</span><h3>{title}</h3><p>{desc}</p><strong>{id === 'C' ? 'Start image assessment' : 'Start screening'} →</strong></Link>)}</div><section className="wellness"><div className="wellness-photo" role="img" aria-label="Women's healthcare consultation"/><div><span className="eyebrow">KNOW YOUR HEALTH</span><h2>Every woman's health journey is different.</h2><p>Learn how symptoms and medical tests can help you discuss your health with a doctor.</p><Link className="button secondary" to="/about">Learn about PCOS →</Link></div></section>
         <section className="care-editorial"><div className="care-copy"><span className="eyebrow">SCIENCE MEETS COMPASSION</span><h2>Designed around women’s health.</h2><p>Learn about medical tests and their role in understanding PCOS. This research tool supports awareness, not medical decisions.</p><Link className="button secondary" to="/clinical">Explore clinical assessment →</Link></div><figure><img loading="lazy" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Illustrative portrait of a woman"/><figcaption>Women’s health awareness</figcaption></figure><figure><img loading="lazy" src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&amp;fit=crop&amp;w=900&amp;q=85" alt="Illustrative healthcare setting"/><figcaption>Clinical research &amp; care</figcaption></figure></section>
         <section className="chat-home-banner">
 
@@ -136,14 +136,69 @@ function Assessment({ kind }) {
     }
        return <><span className="eyebrow">YOUR HEALTH / ASSESSMENT</span><h1>{kind === 'a' ? 'Symptom' : 'Medical report'} assessment</h1><Notice /><form className="panel" onSubmit={submit}><p>Enter demonstration information to explore your screening findings.</p>{kind === 'a' && <><div className="notice">Cycle codes 2 and 4 and recorded cycle length 0–12 are dataset fields with unverified clinical meanings. Do not interpret them as regular/irregular or actual menstrual interval.</div><div className="calculator"><label>Height (cm)<input type="number" min="1" value={height} onChange={e => H(e.target.value)}/></label><label>Weight (kg)<input type="number" min="1" value={weight} onChange={e => W(e.target.value)}/></label><button type="button" className="secondary button" disabled={!(+height > 0 && +weight > 0)} onClick={() => set('BMI', (+weight / (+height / 100) ** 2).toFixed(2))}>Calculate BMI</button></div></>}<div className="formgrid">{fields.map((k, i) => { const binary = kind === 'a' && i >= 4; const cycle = kind === 'a' && i === 2; return <label key={k}>{kind === 'a' ? names[i] : clinicalNames[i]}{binary || cycle ? <select required value={values[k] ?? ''} onChange={e => set(k, e.target.value)}><option value="">Choose</option>{(cycle ? [[2, 'Code 2'], [4, 'Code 4']] : [[0, 'No'], [1, 'Yes']]).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select> : <input required type="number" step={kind === 'a' && (i === 0 || i === 3) || kind === 'b' && k.startsWith('Follicle No.') ? '1' : 'any'} min={kind === 'a' ? [20, 12.4, 0, 0][i] : 0} max={kind === 'a' ? [48, 38.9, 4, 12][i] : undefined} value={values[k] ?? ''} onChange={e => set(k, e.target.value)}/>}</label>; })}</div>{error && <p role="alert" className="error">{error}</p>}<button className="button" disabled={busy}>{busy ? 'Preparing your findings…' : 'Run assessment →'}</button></form></>;
 }
-function Ultrasound() { const [file, F] = useState(null), [url, U] = useState(''), [err, E] = useState(''); useEffect(() => { if (!file) {
-    U('');
-    return;
-} const u = URL.createObjectURL(file); U(u); return () => URL.revokeObjectURL(u); }, [file]); function choose(f) { if (!f)
-    return; if (!['image/jpeg', 'image/png'].includes(f.type) || f.size > 10 * 1024 * 1024) {
-    E('Choose a JPG or PNG under 10 MB.');
-    return;
-    } E(''); F(f); } return <><span className="eyebrow">ULTRASOUND / PREVIEW</span><h1>Ultrasound analysis</h1><Notice /><div className="panel"><p className="notice">Automated ultrasound assessment is not available yet. Your preview image stays in this browser.</p><div className="drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); choose(e.dataTransfer.files[0]); }}><h3>Drop a demonstration image here</h3><input type="file" accept="image/png,image/jpeg" onChange={e => choose(e.target.files[0])}/>{err && <p className="error">{err}</p>}</div><div className="grid two"><div className="preview">{url ? <img src={url} alt="Selected ultrasound preview"/> : 'Original image preview'}</div><div className="preview">Image assessment coming later</div></div>{file && <button className="button secondary" onClick={() => F(null)}>Remove image</button>} <button className="button" disabled>Analyze ultrasound</button></div></>; }
+function UltrasoundResult({ item, technical = false }) {
+    const p = item.prediction;
+    const hasCam = p.gradcam_available && typeof p.gradcam_image === 'string' && p.gradcam_image.startsWith('data:image/png;base64,');
+    return <article className="panel">
+        <span className="eyebrow">ULTRASOUND / EXPERIMENTAL</span>
+        <h2>Model classification: {p.prediction === 1 ? 'Visible' : 'Not-visible'}</h2>
+        <p>This experimental classification cannot reliably confirm or rule out PCOS. It is separate from the symptom and medical report assessments.</p>
+        <div className="grid two">
+            <div><h3>Original image</h3><div className="preview"><img src={p.original_image} alt="Uploaded ultrasound" /></div></div>
+            <div><h3>{technical ? 'Grad-CAM overlay' : 'Highlighted image'}</h3><div className="preview">{hasCam ? <img src={p.gradcam_image} alt="Experimental model attention overlay" /> : 'Heatmap unavailable for this image'}</div></div>
+        </div>
+        <p>{hasCam ? 'Highlighted areas influenced the model output. They are not confirmed cysts or medically verified regions.' : 'The model did not produce an informative heatmap for this image.'}</p>
+        {technical && <><p>Visible-class score: {Number(p.model_score_percentage).toFixed(2)}% (not a clinical probability).</p><p>Threshold: {p.threshold} · Grad-CAM target: {p.gradcam_target}</p><p>Verified evaluation pending.</p></>}
+    </article>;
+}
+function Ultrasound() {
+    const { results, setResults } = useContext(Ctx);
+    const [file, F] = useState(null), [url, U] = useState(''), [err, E] = useState(''), [busy, setBusy] = useState(false);
+    const request = React.useRef(null);
+    useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
+    useEffect(() => {
+        if (!file) { U(''); return; }
+        const u = URL.createObjectURL(file); U(u);
+        return () => URL.revokeObjectURL(u);
+    }, [file]);
+    function removeResult() { setResults(old => { const next = { ...old }; delete next.c; return next; }); }
+    function choose(f) {
+        if (!f || busy) return;
+        if (!['image/jpeg', 'image/png'].includes(f.type) || !f.size || f.size > 10 * 1024 * 1024) { E('Choose a JPG or PNG under 10 MB.'); return; }
+        E(''); F(f); removeResult();
+    }
+    async function analyze() {
+        if (!file || request.current) return;
+        const controller = new AbortController(); request.current = controller;
+        const timer = setTimeout(() => controller.abort(), 180000);
+        setBusy(true); E(''); removeResult();
+        try {
+            const form = new FormData(); form.append('file', file);
+            const r = await fetch(BASE + '/api/model-c/predict', { method: 'POST', body: form, signal: controller.signal });
+            const p = await r.json();
+            if (!r.ok) throw Error(typeof p.detail === 'string' ? p.detail : 'Unable to analyze image.');
+            if (![0, 1].includes(p.prediction) || typeof p.original_image !== 'string' || !p.original_image.startsWith('data:image/png;base64,')) throw Error('Unexpected assessment response.');
+            if (request.current === controller) setResults(old => ({ ...old, c: { prediction: p, input_data: {}, explanation: null } }));
+        } catch (e) {
+            if (request.current === controller) E(controller.signal.aborted ? 'Analysis timed out. Please try again.' : e.message);
+        } finally {
+            clearTimeout(timer);
+            if (request.current === controller) { request.current = null; setBusy(false); }
+        }
+    }
+    return <><span className="eyebrow">ULTRASOUND / ASSESSMENT</span><h1>Ultrasound analysis</h1><Notice />
+        <div className="panel"><p className="notice">Experimental assessment. Use de-identified demonstration images only. Images are sent to the backend for analysis.</p>
+            <div className="drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); choose(e.dataTransfer.files[0]); }}>
+                <h3>Drop a demonstration image here</h3><input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={e => { choose(e.target.files[0]); e.target.value = ''; }} />
+                {file && <p>{file.name}</p>}{err && <p role="alert" className="error">{err}</p>}
+            </div>
+            {!results.c && <div className="grid two"><div className="preview">{url ? <img src={url} alt="Selected ultrasound preview" /> : 'Original image preview'}</div><div className="preview">{busy ? 'Preparing image assessment…' : 'Highlighted image will appear after analysis, if available'}</div></div>}
+            {file && <button className="button secondary" disabled={busy} onClick={() => { F(null); E(''); removeResult(); }}>Remove image</button>}{' '}
+            <button className="button" disabled={!file || busy} onClick={analyze}>{busy ? 'Analyzing ultrasound…' : 'Analyze ultrasound'}</button>
+        </div>
+           {results.c && <><UltrasoundResult item={results.c} /><Link className="button" to="/dashboard">View health dashboard →</Link></>}
+    </>;
+}
 function TechnicalResult({ item, kind }) {
     const p = item.prediction;
     const e = item.explanation;
@@ -193,9 +248,10 @@ function Result({ item, kind }) {
 }
 function Dashboard() {
     const { results, setResults } = useContext(Ctx);
+    const summaryResults = React.useMemo(() => ({ ...(results.a ? { a: results.a } : {}), ...(results.b ? { b: results.b } : {}) }), [results.a, results.b]);
     const a = results.a?.prediction;
     const b = results.b?.prediction;
-    let heading = 'No assessments completed';
+     let heading = results.c ? 'Experimental ultrasound assessment only' : 'No assessments completed';
     if (a && b) {
         if (a.prediction === 1 && b.prediction === 1) {
             heading = 'PCOS-associated screening pattern';
@@ -207,7 +263,7 @@ function Dashboard() {
             heading = 'Inconclusive screening pattern';
         }
     }
-    else if (a || b || results.c) {
+    else if (a || b) {
         heading = 'Partial health assessment';
     }
     return (<>
@@ -222,16 +278,13 @@ function Dashboard() {
       {['a', 'b'].map(key => results[key] ? (<Result key={key} kind={key} item={results[key]}/>) : (<Link key={key} className="tile" to={key === 'a' ? '/symptoms' : '/clinical'}>
           Complete {key === 'a' ? 'Symptom Assessment' : 'Medical Report Assessment'} →
         </Link>))}
-      <div className="panel">
-        <h3>Ultrasound Image Assessment</h3>
-        <p>Automated ultrasound image screening is currently unavailable.</p>
-      </div>
-      <HealthSummary results={results}/>
+      {results.c ? <UltrasoundResult item={results.c} /> : <Link className="tile" to="/ultrasound">Explore experimental ultrasound assessment →</Link>}
+      <HealthSummary results={summaryResults}/>
     </>);
 }
 const metrics = [['A · SVM', 86.24, 83.87, 72.22, 93.15, 77.61, 88.36, 68, 5, 10, 26], ['A · High recall LR', 68.81, 51.61, 88.89, 58.90, 65.31, 88.74, 43, 30, 4, 32], ['B · Labs LR', 66.97, 50, 44.44, 78.08, 47.06, 61.45, 57, 16, 20, 16], ['B · Random forest', 88.99, 87.50, 77.78, 94.52, 82.35, 89.57, 69, 4, 8, 28], ['B · High recall LR', 70.64, 53.23, 91.67, 60.27, 67.35, 89.65, 44, 29, 3, 33]];
-function Performance() { const { results } = useContext(Ctx); return <><span className="eyebrow">RESEARCH / EVALUATION</span><h1>Model performance</h1><Notice /><div className="panel"><p>Previously reported internal test results (109 records). Verify against the saved evaluation CSV files before final presentation. No external clinical validation.</p><div className="scroll"><table><thead><tr>{['Model', 'Accuracy', 'Precision', 'Recall', 'Specificity', 'F1', 'ROC-AUC'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{metrics.map(m => <tr key={m[0]}><th>{m[0]}</th>{m.slice(1, 7).map((v, i) => <td key={i}>{v.toFixed(2)}%</td>)}</tr>)}</tbody></table></div><h2>Accuracy comparison</h2>{metrics.map(m => <div className="metric" key={m[0]}><span>{m[0]}</span><div><i style={{ width: m[1] + '%' }}/></div><b>{m[1]}%</b></div>)}</div><div className="grid">{metrics.map(m => <div className="panel" key={m[0]}><h3>{m[0]}</h3><p>Confusion matrix · actual rows, predicted columns</p><div className="matrix">{m.slice(7).map((v, i) => <div key={i}>{['TN', 'FP', 'FN', 'TP'][i]}<strong>{v}</strong></div>)}</div></div>)}</div><div className="panel">Model C · verified evaluation pending. ROC curves are not shown because curve coordinates are unavailable.</div><div className="panel"><h2>System architecture</h2><div className="flow">React → FastAPI → ML models → Explainability → Results</div><p>Model A: SVM. Model B: Random Forest. Model C: CNN integration pending. SHAP explains supported model outputs. Grad-CAM is planned. The chatbot uses RAG, ChromaDB and Qwen. The health summary uses rule-based generation.</p><p>Small internal datasets, unverified cycle encodings, possible bias and lack of external validation limit interpretation. Scores are not fused.</p></div><h2>Current session: technical analysis</h2>{['a', 'b'].map(key => results[key] ? <TechnicalResult key={key} kind={key} item={results[key]}/> : null)}{!results.a && !results.b && <p>No assessments completed in this session.</p>}</>; }
-function About() { return <><span className="eyebrow">HEALTH / AWARENESS</span><h1>About PCOS Care AI</h1><div className="panel"><h2>What is PCOS?</h2><p>Polycystic ovary syndrome is a hormonal condition that can affect ovulation and androgen levels. Symptoms may include irregular periods, acne and excess hair growth. Ultrasound findings alone do not establish a diagnosis. A qualified clinician evaluates symptoms, tests and other possible causes.</p></div><div className="panel"><h2>Understanding your health</h2><p>PCOS can affect people differently. Keeping track of symptoms and discussing concerns with a qualified healthcare professional may help you understand your health.</p><h3>Everyday wellness</h3><p>Balanced meals, regular physical activity and adequate sleep can support general health. Your healthcare professional can help you decide what is appropriate for you.</p><h3>About this tool</h3><p>This research prototype uses demonstration data and is not a substitute for medical care. Automated ultrasound assessment is not available yet.</p></div><Notice /></>; }
+function Performance() { const { results } = useContext(Ctx); return <><span className="eyebrow">RESEARCH / EVALUATION</span><h1>Model performance</h1><Notice /><div className="panel"><p>Previously reported internal test results (109 records). Verify against the saved evaluation CSV files before final presentation. No external clinical validation.</p><div className="scroll"><table><thead><tr>{['Model', 'Accuracy', 'Precision', 'Recall', 'Specificity', 'F1', 'ROC-AUC'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{metrics.map(m => <tr key={m[0]}><th>{m[0]}</th>{m.slice(1, 7).map((v, i) => <td key={i}>{v.toFixed(2)}%</td>)}</tr>)}</tbody></table></div><h2>Accuracy comparison</h2>{metrics.map(m => <div className="metric" key={m[0]}><span>{m[0]}</span><div><i style={{ width: m[1] + '%' }}/></div><b>{m[1]}%</b></div>)}</div><div className="grid">{metrics.map(m => <div className="panel" key={m[0]}><h3>{m[0]}</h3><p>Confusion matrix · actual rows, predicted columns</p><div className="matrix">{m.slice(7).map((v, i) => <div key={i}>{['TN', 'FP', 'FN', 'TP'][i]}<strong>{v}</strong></div>)}</div></div>)}</div><div className="panel">Model C · verified evaluation pending. ROC curves are not shown because curve coordinates are unavailable.</div><div className="panel"><h2>System architecture</h2><div className="flow">React → FastAPI → ML models → Explainability → Results</div><p>Model A: SVM. Model B: Random Forest. Model C: experimental CNN. SHAP explains supported model outputs. Grad-CAM provides image overlays when available. The chatbot uses RAG, ChromaDB and Qwen. The health summary uses rule-based generation.</p><p>Small internal datasets, unverified cycle encodings, possible bias and lack of external validation limit interpretation. Scores are not fused.</p></div><h2>Current session: technical analysis</h2>{['a', 'b'].map(key => results[key] ? <TechnicalResult key={key} kind={key} item={results[key]}/> : null)}{results.c && <UltrasoundResult item={results.c} technical />}{!results.a && !results.b && !results.c && <p>No assessments completed in this session.</p>}</>; }
+function About() { return <><span className="eyebrow">HEALTH / AWARENESS</span><h1>About PCOS Care AI</h1><div className="panel"><h2>What is PCOS?</h2><p>Polycystic ovary syndrome is a hormonal condition that can affect ovulation and androgen levels. Symptoms may include irregular periods, acne and excess hair growth. Ultrasound findings alone do not establish a diagnosis. A qualified clinician evaluates symptoms, tests and other possible causes.</p></div><div className="panel"><h2>Understanding your health</h2><p>PCOS can affect people differently. Keeping track of symptoms and discussing concerns with a qualified healthcare professional may help you understand your health.</p><h3>Everyday wellness</h3><p>Balanced meals, regular physical activity and adequate sleep can support general health. Your healthcare professional can help you decide what is appropriate for you.</p><h3>About this tool</h3><p>This research prototype uses demonstration data and is not a substitute for medical care. Experimental ultrasound assessment is available for research demonstrations only.</p></div><Notice /></>; }
 function App() {
     const [results, setResults] = useState({});
     return <Ctx.Provider value={{ results, setResults }}><BrowserRouter><header><Link className="brand" to="/">

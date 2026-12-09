@@ -660,3 +660,94 @@
     font-size: 10px;
   }
 }
+/* ======================================
+   ULTRASOUND AND GRAD-CAM VISUALIZATION
+   ====================================== */
+
+.grid.two > div {
+    min-width: 0;
+}
+
+.preview {
+    width: 100%;
+    min-height: 320px;
+    height: 340px;
+    padding: 16px;
+    overflow: hidden;
+    background: #1d132b;
+    border: 1px solid #8e62a6;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: 310px;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+/* Ultrasound upload area */
+
+.drop {
+    transition: border-color .25s ease,
+                background .25s ease;
+}
+
+.drop:hover {
+    border-color: #d8a4ff;
+    background: #30203f;
+}
+
+.drop input[type="file"] {
+    padding: 12px;
+    cursor: pointer;
+}
+
+.drop input[type="file"]::file-selector-button {
+    background: linear-gradient(
+        135deg,
+        #a855f7,
+        #db2777
+    );
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 9px;
+    margin-right: 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* Disabled buttons */
+
+.button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Responsive ultrasound layout */
+
+@media (max-width: 760px) {
+
+    .preview {
+        height: 280px;
+        min-height: 250px;
+        padding: 12px;
+    }
+
+    .preview img {
+        max-height: 250px;
+    }
+
+    .drop {
+        padding: 18px;
+    }
+}
